@@ -1,8 +1,6 @@
+# Note: dbt-databricks and dbt-duckdb are Python adapters installed via pip
+# (see requirements.txt / pyproject.toml), not dbt Hub packages.
 packages:
-  # Databricks adapter — required for Unity Catalog + Delta Lake targets
-  - package: databricks/dbt_databricks
-    version: [">=1.8.0", "<2.0.0"]
-
   # dbt utility macros (surrogate keys, date spines, pivot, etc.)
   - package: dbt-labs/dbt_utils
     version: [">=1.2.0", "<2.0.0"]

@@ -31,6 +31,7 @@ output "purview_catalog_endpoint" {
 # dbt profiles.yml hint
 output "dbt_profile_hint" {
   description = "Values to paste into ~/.dbt/profiles.yml"
+
   value = <<-EOT
     # Paste these into ~/.dbt/profiles.yml:
     # host: ${module.databricks.workspace_url}

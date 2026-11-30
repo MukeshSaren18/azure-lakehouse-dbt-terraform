@@ -4,10 +4,12 @@ on:
   pull_request:
     paths:
       - "dbt_project/**"
+      - ".github/workflows/dbt_ci.yml"
   push:
     branches: [main]
     paths:
       - "dbt_project/**"
+      - ".github/workflows/dbt_ci.yml"
 
 env:
   DBT_PROFILES_DIR: ${{ github.workspace }}/dbt_project
@@ -32,36 +34,52 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install dbt + dependencies
+      - name: Install dbt + adapters
         run: |
-          pip install dbt-databricks dbt-utils
+          pip install "dbt-core>=1.8.0,<2.0.0" "dbt-databricks>=1.8.0,<2.0.0" "dbt-duckdb>=1.8.0,<2.0.0"
 
       - name: dbt deps
         working-directory: dbt_project
-        run: dbt deps
+        run: dbt deps --target local
+
+      - name: dbt parse (local DuckDB validation when Databricks secrets are absent)
+        if: env.DATABRICKS_HOST == '' || env.DATABRICKS_HTTP_PATH == '' || env.DATABRICKS_TOKEN == ''
+        working-directory: dbt_project
+        run: |
+          echo "Databricks secrets not configured — running offline dbt parse with --target local (DuckDB)."
+          mkdir -p target
+          dbt parse --target local
 
       - name: Download production manifest (for slim CI state comparison)
         # Pulls the last-run manifest from the prod dbt run artifacts
         # stored in ADLS Gen2. Falls back to full run if not available.
+        if: env.DATABRICKS_HOST != '' && env.DATABRICKS_HTTP_PATH != '' && env.DATABRICKS_TOKEN != ''
         working-directory: dbt_project
         run: |
+          if [ -z "${ADLS_ACCOUNT_NAME:-}" ]; then
+            echo "ADLS_ACCOUNT_NAME secret not set — skipping prod manifest download."
+            exit 0
+          fi
           az storage blob download \
-            --account-name ${{ secrets.ADLS_ACCOUNT_NAME }} \
+            --account-name "${ADLS_ACCOUNT_NAME}" \
             --container-name gold \
             --name dbt-artifacts/manifest.json \
             --file target/prod_manifest.json \
             --auth-mode login \
           || echo "No prod manifest found — running full build."
         env:
+          ADLS_ACCOUNT_NAME: ${{ secrets.ADLS_ACCOUNT_NAME }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
 
       - name: dbt compile (generate manifest for this PR)
+        if: env.DATABRICKS_HOST != '' && env.DATABRICKS_HTTP_PATH != '' && env.DATABRICKS_TOKEN != ''
         working-directory: dbt_project
-        run: dbt compile
+        run: dbt compile --target dev
 
       - name: dbt run — changed models + downstream
+        if: env.DATABRICKS_HOST != '' && env.DATABRICKS_HTTP_PATH != '' && env.DATABRICKS_TOKEN != ''
         working-directory: dbt_project
         run: |
           if [ -f target/prod_manifest.json ]; then
@@ -77,6 +95,7 @@ jobs:
           fi
 
       - name: dbt test — changed models
+        if: env.DATABRICKS_HOST != '' && env.DATABRICKS_HTTP_PATH != '' && env.DATABRICKS_TOKEN != ''
         working-directory: dbt_project
         run: |
           if [ -f target/prod_manifest.json ]; then
@@ -90,14 +109,16 @@ jobs:
           fi
 
       - name: dbt source freshness
+        if: env.DATABRICKS_HOST != '' && env.DATABRICKS_HTTP_PATH != '' && env.DATABRICKS_TOKEN != ''
         working-directory: dbt_project
-        run: dbt source freshness
+        run: dbt source freshness --target dev
 
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dbt-artifacts
+          if-no-files-found: ignore
           path: |
             dbt_project/target/manifest.json
             dbt_project/target/run_results.json

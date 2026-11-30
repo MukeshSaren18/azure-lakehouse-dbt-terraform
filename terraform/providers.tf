@@ -38,9 +38,9 @@ provider "azurerm" {
   }
 }
 
-# Databricks provider — uses workspace URL from the azurerm Databricks resource
+# Databricks provider — uses workspace URL from the Databricks child module
 provider "databricks" {
-  host = azurerm_databricks_workspace.main.workspace_url
+  host = module.databricks.workspace_url
   # Authentication via Azure CLI / service principal (set via environment variables):
   # ARM_CLIENT_ID, ARM_CLIENT_SECRET, ARM_TENANT_ID
 }
