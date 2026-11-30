@@ -61,7 +61,7 @@ jobs:
 
       - name: Post plan as PR comment
         if: github.event_name == 'pull_request' && env.ARM_CLIENT_ID != '' && env.ARM_CLIENT_SECRET != '' && env.ARM_SUBSCRIPTION_ID != '' && env.ARM_TENANT_ID != ''
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');
