@@ -1,0 +1,46 @@
+# Example dbt profile for the Azure Lakehouse platform.
+# Copy this file to ~/.dbt/profiles.yml and configure environment variables:
+#   cp profiles.yml.example ~/.dbt/profiles.yml
+#
+# Never commit credentials or tokens — keep secrets in environment variables.
+# Default target uses local DuckDB unless DBT_TARGET is set (e.g. dev or prod).
+
+azure_lakehouse:
+  target: "{{ env_var('DBT_TARGET', 'local') }}"
+  outputs:
+
+    # ── DuckDB (local development — no Azure credentials required) ──────────
+    # Run: dbt run --target local
+    local:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'target/azure_lakehouse_local.duckdb') }}"
+      schema: main
+      threads: 4
+
+    # ── Databricks (dev workspace) ──────────────────────────────────────────
+    # Required env vars: DATABRICKS_HOST, DATABRICKS_HTTP_PATH, DATABRICKS_TOKEN
+    # Optional env vars: DATABRICKS_CATALOG (default: main), DBT_USER (default: local)
+    dev:
+      type: databricks
+      catalog: "{{ env_var('DATABRICKS_CATALOG', 'main') }}"
+      schema: "dbt_dev_{{ env_var('DBT_USER', 'local') }}"
+      host: "{{ env_var('DATABRICKS_HOST') }}"           # e.g. adb-xxxx.azuredatabricks.net
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}" # e.g. /sql/1.0/warehouses/xxxx
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"         # Databricks PAT or OAuth token
+      threads: 8
+      connect_timeout: 30
+      connect_retries: 3
+
+    # ── Databricks (production workspace) ───────────────────────────────────
+    # Required env vars: DATABRICKS_PROD_HOST, DATABRICKS_PROD_HTTP_PATH, DATABRICKS_PROD_TOKEN
+    # Optional env vars: DATABRICKS_PROD_CATALOG (default: main), DATABRICKS_PROD_SCHEMA (default: gold)
+    prod:
+      type: databricks
+      catalog: "{{ env_var('DATABRICKS_PROD_CATALOG', 'main') }}"
+      schema: "{{ env_var('DATABRICKS_PROD_SCHEMA', 'gold') }}"
+      host: "{{ env_var('DATABRICKS_PROD_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_PROD_HTTP_PATH') }}"
+      token: "{{ env_var('DATABRICKS_PROD_TOKEN') }}"
+      threads: 16
+      connect_timeout: 60
+      connect_retries: 5
