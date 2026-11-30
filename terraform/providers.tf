@@ -20,7 +20,7 @@ terraform {
   # Update storage_account_name and container_name to match your environment
   backend "azurerm" {
     resource_group_name  = "rg-terraform-state"
-    storage_account_name = "stterraformstate"   # must be globally unique
+    storage_account_name = "stterraformstate" # must be globally unique
     container_name       = "tfstate"
     key                  = "azure-lakehouse/terraform.tfstate"
   }

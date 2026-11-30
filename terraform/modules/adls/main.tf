@@ -1,9 +1,26 @@
-variable "resource_group_name" { type = string }
-variable "location" { type = string }
-variable "name_prefix" { type = string }
-variable "containers" { type = list(string) }
-variable "replication_type" { type = string }
-variable "tags" { type = map(string) }
+variable "resource_group_name" {
+  type = string
+}
+
+variable "location" {
+  type = string
+}
+
+variable "name_prefix" {
+  type = string
+}
+
+variable "containers" {
+  type = list(string)
+}
+
+variable "replication_type" {
+  type = string
+}
+
+variable "tags" {
+  type = map(string)
+}
 
 # ── Storage Account (ADLS Gen2) ───────────────────────────────────────────────
 resource "random_string" "suffix" {
@@ -67,8 +84,13 @@ resource "azurerm_storage_container" "layers" {
 # }
 
 # ── Outputs ───────────────────────────────────────────────────────────────────
-output "storage_account_id" { value = azurerm_storage_account.adls.id }
-output "storage_account_name" { value = azurerm_storage_account.adls.name }
+output "storage_account_id" {
+  value = azurerm_storage_account.adls.id
+}
+
+output "storage_account_name" {
+  value = azurerm_storage_account.adls.name
+}
 output "primary_access_key" {
   value     = azurerm_storage_account.adls.primary_access_key
   sensitive = true

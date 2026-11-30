@@ -1,10 +1,30 @@
-variable "resource_group_name" { type = string }
-variable "location" { type = string }
-variable "name_prefix" { type = string }
-variable "sku" { type = string }
-variable "adls_account_id" { type = string }
-variable "databricks_workspace_id" { type = string }
-variable "tags" { type = map(string) }
+variable "resource_group_name" {
+  type = string
+}
+
+variable "location" {
+  type = string
+}
+
+variable "name_prefix" {
+  type = string
+}
+
+variable "sku" {
+  type = string
+}
+
+variable "adls_account_id" {
+  type = string
+}
+
+variable "databricks_workspace_id" {
+  type = string
+}
+
+variable "tags" {
+  type = map(string)
+}
 
 # ── Microsoft Purview Account ─────────────────────────────────────────────────
 resource "azurerm_purview_account" "main" {
@@ -13,7 +33,7 @@ resource "azurerm_purview_account" "main" {
   location            = var.location
 
   identity {
-    type = "SystemAssigned"   # Managed identity used for scanning data sources
+    type = "SystemAssigned" # Managed identity used for scanning data sources
   }
 
   tags = var.tags
@@ -55,7 +75,18 @@ resource "null_resource" "purview_collections_setup" {
 }
 
 # ── Outputs ───────────────────────────────────────────────────────────────────
-output "purview_account_id" { value = azurerm_purview_account.main.id }
-output "purview_catalog_endpoint" { value = azurerm_purview_account.main.catalog_endpoint }
-output "purview_scan_endpoint" { value = azurerm_purview_account.main.scan_endpoint }
-output "purview_principal_id" { value = azurerm_purview_account.main.identity[0].principal_id }
+output "purview_account_id" {
+  value = azurerm_purview_account.main.id
+}
+
+output "purview_catalog_endpoint" {
+  value = azurerm_purview_account.main.catalog_endpoint
+}
+
+output "purview_scan_endpoint" {
+  value = azurerm_purview_account.main.scan_endpoint
+}
+
+output "purview_principal_id" {
+  value = azurerm_purview_account.main.identity[0].principal_id
+}
