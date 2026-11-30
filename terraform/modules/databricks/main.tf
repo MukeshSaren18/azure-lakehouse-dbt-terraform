@@ -1,24 +1,62 @@
-variable "resource_group_name"     { type = string }
-variable "location"                { type = string }
-variable "name_prefix"             { type = string }
-variable "sku"                     { type = string }
-variable "adls_account_id"         { type = string }
+terraform {
+  required_providers {
+    databricks = {
+      source = "databricks/databricks"
+    }
+  }
+}
+
+variable "resource_group_name" {
+  type = string
+}
+
+variable "location" {
+  type = string
+}
+
+variable "name_prefix" {
+  type = string
+}
+
+variable "sku" {
+  type = string
+}
+
+variable "adls_account_id" {
+  type = string
+}
+
 variable "adls_primary_access_key" {
   type      = string
   sensitive = true
 }
-variable "node_type"       { type = string }
-variable "min_workers"     { type = number }
-variable "max_workers"     { type = number }
-variable "runtime_version" { type = string }
-variable "tags"            { type = map(string) }
+
+variable "node_type" {
+  type = string
+}
+
+variable "min_workers" {
+  type = number
+}
+
+variable "max_workers" {
+  type = number
+}
+
+variable "runtime_version" {
+  type = string
+}
+
+variable "tags" {
+  type = map(string)
+}
 
 # ── Databricks Workspace ──────────────────────────────────────────────────────
 resource "azurerm_databricks_workspace" "main" {
   name                = "dbw-${var.name_prefix}"
   resource_group_name = var.resource_group_name
   location            = var.location
-  sku                 = var.sku   # Must be "premium" for Unity Catalog
+  sku                 = var.sku # Must be "premium" for Unity Catalog
 
   tags = var.tags
 }
@@ -31,7 +69,7 @@ resource "databricks_metastore" "main" {
   name          = "metastore-${var.name_prefix}"
   region        = var.location
   storage_root  = "abfss://gold@${split("/", var.adls_account_id)[8]}.dfs.core.windows.net/unity-catalog"
-  force_destroy = false   # Prevent accidental metastore deletion
+  force_destroy = false # Prevent accidental metastore deletion
 }
 
 resource "databricks_metastore_assignment" "main" {
@@ -105,12 +143,12 @@ resource "databricks_cluster" "job_cluster" {
   }
 
   spark_conf = {
-    "spark.databricks.delta.preview.enabled"             = "true"
-    "spark.databricks.delta.optimizeWrite.enabled"       = "true"
-    "spark.databricks.delta.autoCompact.enabled"         = "true"
-    "spark.sql.adaptive.enabled"                         = "true"   # AQE
-    "spark.sql.adaptive.coalescePartitions.enabled"      = "true"
-    "spark.databricks.unityCatalog.enabled"              = "true"
+    "spark.databricks.delta.preview.enabled"        = "true"
+    "spark.databricks.delta.optimizeWrite.enabled"  = "true"
+    "spark.databricks.delta.autoCompact.enabled"    = "true"
+    "spark.sql.adaptive.enabled"                    = "true" # AQE
+    "spark.sql.adaptive.coalescePartitions.enabled" = "true"
+    "spark.databricks.unityCatalog.enabled"         = "true"
   }
 
   spark_env_vars = {
@@ -118,17 +156,32 @@ resource "databricks_cluster" "job_cluster" {
   }
 
   library {
-    pypi { package = "dbt-databricks>=1.8.0" }
+    pypi {
+      package = "dbt-databricks>=1.8.0"
+    }
   }
   library {
-    pypi { package = "dagster-databricks>=1.7.0" }
+    pypi {
+      package = "dagster-databricks>=1.7.0"
+    }
   }
 
-  tags = var.tags
+  custom_tags = var.tags
 }
 
 # ── Outputs ───────────────────────────────────────────────────────────────────
-output "workspace_id"  { value = azurerm_databricks_workspace.main.workspace_id }
-output "workspace_url" { value = azurerm_databricks_workspace.main.workspace_url }
-output "cluster_id"    { value = databricks_cluster.job_cluster.cluster_id }
-output "metastore_id"  { value = databricks_metastore.main.id }
+output "workspace_id" {
+  value = azurerm_databricks_workspace.main.workspace_id
+}
+
+output "workspace_url" {
+  value = azurerm_databricks_workspace.main.workspace_url
+}
+
+output "cluster_id" {
+  value = databricks_cluster.job_cluster.cluster_id
+}
+
+output "metastore_id" {
+  value = databricks_metastore.main.id
+}

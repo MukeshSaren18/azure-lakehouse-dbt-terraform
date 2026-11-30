@@ -1,8 +1,8 @@
+{# Delta Lake optimisation: Z-Order on customer_id for point lookups #}
 {{
   config(
     materialized='table',
     tags=['gold', 'dimension', 'customers'],
-    -- Delta Lake optimisation: Z-Order on customer_id for point lookups
     post_hook=[
       "OPTIMIZE {{ this }} ZORDER BY (customer_id)",
       "ANALYZE TABLE {{ this }} COMPUTE STATISTICS FOR ALL COLUMNS"

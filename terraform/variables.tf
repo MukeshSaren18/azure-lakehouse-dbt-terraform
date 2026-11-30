@@ -67,7 +67,7 @@ variable "cluster_max_workers" {
 variable "databricks_runtime_version" {
   description = "Databricks Runtime version (LTS preferred for production)."
   type        = string
-  default     = "14.3.x-scala2.12"   # Databricks Runtime 14.3 LTS
+  default     = "14.3.x-scala2.12" # Databricks Runtime 14.3 LTS
 }
 
 # ── Microsoft Purview ────────────────────────────────────────────────────────

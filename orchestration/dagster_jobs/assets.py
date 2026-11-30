@@ -20,7 +20,6 @@ from dagster import (
 from dagster_dbt import DbtCliResource, dbt_assets, DbtProject
 from pathlib import Path
 import subprocess
-import json
 import os
 
 # ── dbt Project Reference ─────────────────────────────────────────────────────

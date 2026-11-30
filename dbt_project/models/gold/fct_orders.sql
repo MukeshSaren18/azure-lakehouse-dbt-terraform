@@ -1,10 +1,10 @@
+{# Partition by order_date for query pruning; Z-Order on customer_id + status #}
 {{
   config(
     materialized='incremental',
     incremental_strategy='merge',
     unique_key='order_id',
     tags=['gold', 'fact', 'orders'],
-    -- Partition by order_date for query pruning; Z-Order on customer_id + status
     partition_by={'field': 'order_date', 'data_type': 'date'},
     post_hook="OPTIMIZE {{ this }} ZORDER BY (customer_id, order_status)"
   )

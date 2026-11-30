@@ -20,7 +20,7 @@ terraform {
   # Update storage_account_name and container_name to match your environment
   backend "azurerm" {
     resource_group_name  = "rg-terraform-state"
-    storage_account_name = "stterraformstate"   # must be globally unique
+    storage_account_name = "stterraformstate" # must be globally unique
     container_name       = "tfstate"
     key                  = "azure-lakehouse/terraform.tfstate"
   }
@@ -38,9 +38,9 @@ provider "azurerm" {
   }
 }
 
-# Databricks provider — uses workspace URL from the azurerm Databricks resource
+# Databricks provider — uses workspace URL from the Databricks child module
 provider "databricks" {
-  host = azurerm_databricks_workspace.main.workspace_url
+  host = module.databricks.workspace_url
   # Authentication via Azure CLI / service principal (set via environment variables):
   # ARM_CLIENT_ID, ARM_CLIENT_SECRET, ARM_TENANT_ID
 }
