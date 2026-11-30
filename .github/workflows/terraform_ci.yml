@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
@@ -97,7 +97,7 @@ jobs:
 
       - name: Setup Terraform
         if: env.ARM_CLIENT_ID != '' && env.ARM_CLIENT_SECRET != '' && env.ARM_SUBSCRIPTION_ID != '' && env.ARM_TENANT_ID != ''
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
