@@ -1,0 +1,137 @@
+version: 2
+
+seeds:
+  - name: country_codes
+    description: >
+      ISO 3166-1 country reference lookup table with commercial region groupings,
+      EU membership indicator, and default ISO 4217 currency code. Used to enrich
+      customer and order analytics across Silver and Gold layers.
+    config:
+      tags: ["seeds", "reference", "geography"]
+      column_types:
+        country_code: string
+        country_name: string
+        iso3_code: string
+        region: string
+        sub_region: string
+        default_currency_code: string
+        is_eu_member: boolean
+    columns:
+      - name: country_code
+        description: "ISO 3166-1 alpha-2 uppercase country code (e.g., DE, GB, US)."
+        tests:
+          - not_null
+          - unique
+          - dbt_expectations.expect_column_value_lengths_to_be_between:
+              min_value: 2
+              max_value: 2
+          - dbt_expectations.expect_column_values_to_match_regex:
+              regex: '^[A-Z]{2}$'
+
+      - name: country_name
+        description: "Official English short country name."
+        tests:
+          - not_null
+          - unique
+
+      - name: iso3_code
+        description: "ISO 3166-1 alpha-3 uppercase country code (e.g., DEU, GBR, USA)."
+        tests:
+          - not_null
+          - unique
+          - dbt_expectations.expect_column_value_lengths_to_be_between:
+              min_value: 3
+              max_value: 3
+          - dbt_expectations.expect_column_values_to_match_regex:
+              regex: '^[A-Z]{3}$'
+
+      - name: region
+        description: "Commercial macro-region classification."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['EMEA', 'AMER', 'APAC']
+
+      - name: sub_region
+        description: "Geographic sub-region within the macro-region."
+        tests:
+          - not_null
+
+      - name: default_currency_code
+        description: "Primary ISO 4217 3-letter currency code; FK to currency_rates."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('currency_rates')
+              field: currency_code
+
+      - name: is_eu_member
+        description: "Boolean indicator for European Union member states (GDPR/VAT reporting)."
+        tests:
+          - not_null
+
+  - name: currency_rates
+    description: >
+      Reference foreign-exchange rate table normalised against EUR as the
+      platform reporting currency. Supports converting multi-currency order and
+      transaction amounts into EUR.
+    config:
+      tags: ["seeds", "reference", "finance"]
+      column_types:
+        currency_code: string
+        currency_name: string
+        base_currency: string
+        rate_to_eur: decimal(18, 6)
+        rate_from_eur: decimal(18, 6)
+        effective_date: date
+        is_active: boolean
+    columns:
+      - name: currency_code
+        description: "ISO 4217 3-letter uppercase currency code (e.g., EUR, USD, GBP)."
+        tests:
+          - not_null
+          - unique
+          - dbt_expectations.expect_column_value_lengths_to_be_between:
+              min_value: 3
+              max_value: 3
+          - dbt_expectations.expect_column_values_to_match_regex:
+              regex: '^[A-Z]{3}$'
+
+      - name: currency_name
+        description: "Human-readable currency name."
+        tests:
+          - not_null
+          - unique
+
+      - name: base_currency
+        description: "Platform reporting currency (EUR)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['EUR']
+
+      - name: rate_to_eur
+        description: "Multiplier to convert 1 unit of currency_code into EUR."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0.0001
+              max_value: 100
+
+      - name: rate_from_eur
+        description: "Multiplier to convert 1 EUR into currency_code."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0.01
+              max_value: 10000
+
+      - name: effective_date
+        description: "Date from which the reference FX rate applies."
+        tests:
+          - not_null
+
+      - name: is_active
+        description: "Whether the currency rate is currently active for reporting."
+        tests:
+          - not_null

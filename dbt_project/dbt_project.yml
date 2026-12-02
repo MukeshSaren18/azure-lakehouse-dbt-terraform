@@ -5,6 +5,7 @@ config-version: 2
 profile: 'azure_lakehouse'
 
 model-paths: ["models"]
+seed-paths: ["seeds"]
 test-paths: ["tests"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
@@ -44,6 +45,7 @@ snapshots:
 seeds:
   azure_lakehouse:
     +schema: seeds
+    +quote_columns: false
 
 # Variable definitions (override per environment)
 vars:
