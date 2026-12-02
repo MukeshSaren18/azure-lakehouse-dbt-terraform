@@ -1,0 +1,16 @@
+currency_code,currency_name,base_currency,rate_to_eur,rate_from_eur,effective_date,is_active
+EUR,Euro,EUR,1.000000,1.000000,2025-01-01,true
+USD,US Dollar,EUR,0.925000,1.081081,2025-01-01,true
+GBP,British Pound,EUR,1.176471,0.850000,2025-01-01,true
+CHF,Swiss Franc,EUR,1.063830,0.940000,2025-01-01,true
+SEK,Swedish Krona,EUR,0.087719,11.400000,2025-01-01,true
+DKK,Danish Krone,EUR,0.134048,7.460000,2025-01-01,true
+NOK,Norwegian Krone,EUR,0.085470,11.700000,2025-01-01,true
+PLN,Polish Zloty,EUR,0.233645,4.280000,2025-01-01,true
+CAD,Canadian Dollar,EUR,0.657895,1.520000,2025-01-01,true
+AUD,Australian Dollar,EUR,0.598802,1.670000,2025-01-01,true
+SGD,Singapore Dollar,EUR,0.689655,1.450000,2025-01-01,true
+JPY,Japanese Yen,EUR,0.006135,163.000000,2025-01-01,true
+INR,Indian Rupee,EUR,0.010870,92.000000,2025-01-01,true
+BRL,Brazilian Real,EUR,0.158730,6.300000,2025-01-01,true
+AED,UAE Dirham,EUR,0.251889,3.970000,2025-01-01,true

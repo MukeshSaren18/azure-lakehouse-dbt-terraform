@@ -1,0 +1,25 @@
+country_code,country_name,iso3_code,region,sub_region,default_currency_code,is_eu_member
+DE,Germany,DEU,EMEA,Western Europe,EUR,true
+FR,France,FRA,EMEA,Western Europe,EUR,true
+GB,United Kingdom,GBR,EMEA,Northern Europe,GBP,false
+NL,Netherlands,NLD,EMEA,Western Europe,EUR,true
+BE,Belgium,BEL,EMEA,Western Europe,EUR,true
+AT,Austria,AUT,EMEA,Central Europe,EUR,true
+CH,Switzerland,CHE,EMEA,Central Europe,CHF,false
+ES,Spain,ESP,EMEA,Southern Europe,EUR,true
+IT,Italy,ITA,EMEA,Southern Europe,EUR,true
+PT,Portugal,PRT,EMEA,Southern Europe,EUR,true
+IE,Ireland,IRL,EMEA,Northern Europe,EUR,true
+SE,Sweden,SWE,EMEA,Northern Europe,SEK,true
+DK,Denmark,DNK,EMEA,Northern Europe,DKK,true
+NO,Norway,NOR,EMEA,Northern Europe,NOK,false
+FI,Finland,FIN,EMEA,Northern Europe,EUR,true
+PL,Poland,POL,EMEA,Central Europe,PLN,true
+AE,United Arab Emirates,ARE,EMEA,Middle East,AED,false
+US,United States,USA,AMER,North America,USD,false
+CA,Canada,CAN,AMER,North America,CAD,false
+BR,Brazil,BRA,AMER,South America,BRL,false
+AU,Australia,AUS,APAC,Oceania,AUD,false
+SG,Singapore,SGP,APAC,Southeast Asia,SGD,false
+JP,Japan,JPN,APAC,East Asia,JPY,false
+IN,India,IND,APAC,South Asia,INR,false
