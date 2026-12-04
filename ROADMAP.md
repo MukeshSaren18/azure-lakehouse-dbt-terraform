@@ -10,7 +10,7 @@ A structured, 2-month engineering backlog to complete every component documented
 - [x] **W1-1:** Add `pyproject.toml`, `requirements.txt`, and `LICENSE` (MIT) so Python tooling and Dependabot pip updates work out of the box.
 - [x] **W1-2:** Add `dbt_project/profiles.yml.example` and sanitize `dbt_project/profiles.yml` for local DuckDB + Databricks env-var config.
 - [x] **W1-3:** Add `dbt_project/seeds/` with sample reference data (e.g., `country_codes.csv`, `currency_rates.csv`) and seed schema YAML.
-- [ ] **W2-1:** Implement missing Gold dimension model `dbt_project/models/gold/dim_products.sql` and register it in `models/gold/schema.yml`.
+- [x] **W2-1:** Implement missing Gold dimension model `dbt_project/models/gold/dim_products.sql` and register it in `models/gold/schema.yml`.
 - [ ] **W2-2:** Add custom singular dbt tests under `dbt_project/tests/` (e.g., `assert_positive_order_amounts.sql`, `assert_valid_customer_ltv.sql`).
 - [ ] **W2-3:** Add SCD Type 2 dbt snapshot under `dbt_project/snapshots/snap_customers.sql` with documentation.
 
