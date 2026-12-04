@@ -25,6 +25,93 @@ models:
               min_value: 0
               max_value: 100000
 
+  - name: dim_products
+    description: >
+      Gold product dimension. SCD Type 1.
+      Deduplicates Bronze product master records, normalises prices and costs
+      to EUR using currency_rates, and computes margin and price-tier attributes.
+    columns:
+      - name: product_sk
+        description: "Surrogate key — SHA hash of product_id."
+        tests:
+          - not_null
+          - unique
+      - name: product_id
+        description: "Natural key from the ERP/PIM product master."
+        tests:
+          - not_null
+          - unique
+      - name: sku
+        description: "Normalised uppercase Stock Keeping Unit code."
+        tests:
+          - not_null
+          - unique
+      - name: product_name
+        description: "Display name of the product."
+        tests:
+          - not_null
+      - name: category
+        description: "Top-level product category."
+        tests:
+          - not_null
+      - name: sub_category
+        description: "Secondary product category."
+      - name: brand
+        description: "Product brand or manufacturer."
+      - name: source_currency_code
+        description: "ISO 4217 3-letter currency code from source system."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_value_lengths_to_be_between:
+              min_value: 3
+              max_value: 3
+          - dbt_expectations.expect_column_values_to_match_regex:
+              regex: '^[A-Z]{3}$'
+      - name: unit_price_eur
+        description: "List unit selling price converted to EUR."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 1000000
+      - name: unit_cost_eur
+        description: "Standard unit cost converted to EUR."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 1000000
+      - name: gross_margin_eur
+        description: "Unit gross margin in EUR (unit_price_eur - unit_cost_eur)."
+        tests:
+          - not_null
+      - name: gross_margin_pct
+        description: "Unit gross margin percentage ((unit_price_eur - unit_cost_eur) / unit_price_eur * 100)."
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: -1000
+              max_value: 100
+      - name: price_tier
+        description: "Derived price band based on unit_price_eur."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['budget', 'mid_range', 'premium', 'luxury']
+      - name: is_active
+        description: "Whether the product is currently active in the catalogue."
+        tests:
+          - not_null
+      - name: created_at
+        description: "Record creation timestamp in source system."
+      - name: updated_at
+        description: "Last modification timestamp in source system."
+      - name: _ingestion_timestamp
+        description: "Timestamp when Auto Loader wrote this record to Bronze."
+      - name: _dbt_loaded_at
+        description: "Timestamp when dbt materialised this Gold row."
+        tests:
+          - not_null
+
   - name: fct_orders
     description: >
       Gold orders fact table. Incremental merge on order_id.

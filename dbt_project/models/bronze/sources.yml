@@ -59,3 +59,35 @@ sources:
           - name: transaction_status
           - name: transaction_timestamp
           - name: _ingestion_timestamp
+
+      - name: raw_products
+        description: "Product master catalogue ingested from ERP/PIM system. Full snapshot refreshed daily."
+        columns:
+          - name: product_id
+            description: "Unique product identifier in source ERP/PIM system."
+          - name: sku
+            description: "Stock Keeping Unit code."
+          - name: product_name
+            description: "Display name of the product."
+          - name: category
+            description: "Top-level product category."
+          - name: sub_category
+            description: "Secondary product category."
+          - name: brand
+            description: "Product brand or manufacturer."
+          - name: unit_price
+            description: "List selling price per unit in source currency."
+          - name: unit_cost
+            description: "Standard cost per unit in source currency."
+          - name: currency_code
+            description: "ISO 4217 currency code for unit_price and unit_cost."
+          - name: is_active
+            description: "Whether the product is currently active in the catalogue."
+          - name: created_at
+            description: "Record creation timestamp in source system."
+          - name: updated_at
+            description: "Last modification timestamp in source system."
+          - name: _ingestion_timestamp
+            description: "Timestamp when Auto Loader wrote this record to Bronze."
+          - name: _source_file
+            description: "Source file path — set by Auto Loader for traceability."
