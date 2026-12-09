@@ -12,7 +12,7 @@ A structured, 2-month engineering backlog to complete every component documented
 - [x] **W1-3:** Add `dbt_project/seeds/` with sample reference data (e.g., `country_codes.csv`, `currency_rates.csv`) and seed schema YAML.
 - [x] **W2-1:** Implement missing Gold dimension model `dbt_project/models/gold/dim_products.sql` and register it in `models/gold/schema.yml`.
 - [x] **W2-2:** Add custom singular dbt tests under `dbt_project/tests/` (e.g., `assert_positive_order_amounts.sql`, `assert_valid_customer_ltv.sql`).
-- [ ] **W2-3:** Add SCD Type 2 dbt snapshot under `dbt_project/snapshots/snap_customers.sql` with documentation.
+- [x] **W2-3:** Add SCD Type 2 dbt snapshot under `dbt_project/snapshots/snap_customers.sql` with documentation.
 
 ## Weeks 3–4: Python Unit Tests & Purview Lineage Bridge Hardening
 - [ ] **W3-1:** Add `tests/test_lineage_bridge.py` with pytest unit tests covering `extract_models`, `build_atlas_entities`, and `--dry-run` using a fixture manifest.
