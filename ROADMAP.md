@@ -15,7 +15,7 @@ A structured, 2-month engineering backlog to complete every component documented
 - [x] **W2-3:** Add SCD Type 2 dbt snapshot under `dbt_project/snapshots/snap_customers.sql` with documentation.
 
 ## Weeks 3–4: Python Unit Tests & Purview Lineage Bridge Hardening
-- [ ] **W3-1:** Add `tests/test_lineage_bridge.py` with pytest unit tests covering `extract_models`, `build_atlas_entities`, and `--dry-run` using a fixture manifest.
+- [x] **W3-1:** Add `tests/test_lineage_bridge.py` with pytest unit tests covering `extract_models`, `build_atlas_entities`, and `--dry-run` using a fixture manifest.
 - [ ] **W3-2:** Fix and enhance `purview/lineage_bridge.py` upstream dependency FQN resolution (map `depends_on` model IDs to actual table FQNs rather than naive string replacement) and add unit tests.
 - [ ] **W3-3:** Add retry/backoff handling and `--run-results` status enrichment in `purview/lineage_bridge.py` with tests.
 - [ ] **W4-1:** Extract Dagster resource configs into `orchestration/dagster_jobs/resources.py` (as documented in `README.md`).
