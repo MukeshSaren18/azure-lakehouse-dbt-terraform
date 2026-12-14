@@ -1,6 +1,7 @@
 """Unit tests for purview.lineage_bridge."""
 
 import json
+import logging
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -10,8 +11,10 @@ import pytest
 from purview.lineage_bridge import (
     DbtModel,
     build_atlas_entities,
+    build_model_fqn_map,
     extract_models,
     main,
+    resolve_upstream_fqns,
 )
 
 
@@ -198,9 +201,12 @@ def test_build_atlas_entities_creates_tables_columns_and_processes(sample_manife
     assert process["attributes"]["inputs"] == [
         {
             "typeName": "databricks_table",
-            "uniqueAttributes": {"qualifiedName": "lakehouse_stg_orders"},
+            "uniqueAttributes": {"qualifiedName": "lakehouse_dev.silver.stg_orders"},
         }
     ]
+    assert process["attributes"]["inputs"][0]["uniqueAttributes"]["qualifiedName"] == (
+        stg_table["attributes"]["qualifiedName"]
+    )
     assert process["attributes"]["outputs"] == [
         {
             "typeName": "databricks_table",
@@ -211,6 +217,175 @@ def test_build_atlas_entities_creates_tables_columns_and_processes(sample_manife
 
 def test_build_atlas_entities_empty_models() -> None:
     assert build_atlas_entities([], databricks_workspace="") == []
+
+
+def test_build_model_fqn_map() -> None:
+    models = [
+        DbtModel(
+            unique_id="model.lakehouse.stg_orders",
+            name="stg_orders",
+            schema="silver",
+            database="lakehouse_dev",
+            fqn="lakehouse_dev.silver.stg_orders",
+        ),
+        DbtModel(
+            unique_id="model.lakehouse.fct_orders",
+            name="fct_orders",
+            schema="gold",
+            database="lakehouse_dev",
+            fqn="lakehouse_dev.gold.fct_orders",
+        ),
+    ]
+
+    assert build_model_fqn_map(models) == {
+        "model.lakehouse.stg_orders": "lakehouse_dev.silver.stg_orders",
+        "model.lakehouse.fct_orders": "lakehouse_dev.gold.fct_orders",
+    }
+
+
+def test_resolve_upstream_fqns_maps_ids_and_deduplicates() -> None:
+    model_fqns = {
+        "model.lakehouse.stg_orders": "lakehouse_dev.silver.stg_orders",
+        "model.lakehouse.dim_customers": "lakehouse_dev.gold.dim_customers",
+    }
+    depends_on = [
+        "model.lakehouse.stg_orders",
+        "model.lakehouse.dim_customers",
+        "model.lakehouse.stg_orders",
+    ]
+
+    assert resolve_upstream_fqns(depends_on, model_fqns, model_id="model.lakehouse.fct_orders") == [
+        "lakehouse_dev.silver.stg_orders",
+        "lakehouse_dev.gold.dim_customers",
+    ]
+
+
+def test_resolve_upstream_fqns_skips_unresolved_and_logs_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    model_fqns = {"model.lakehouse.stg_orders": "lakehouse_dev.silver.stg_orders"}
+    depends_on = ["model.lakehouse.stg_orders", "model.lakehouse.missing_model"]
+
+    with caplog.at_level(logging.WARNING):
+        resolved = resolve_upstream_fqns(depends_on, model_fqns, model_id="model.lakehouse.fct_orders")
+
+    assert resolved == ["lakehouse_dev.silver.stg_orders"]
+    assert "model.lakehouse.missing_model" in caplog.text
+    assert "model.lakehouse.fct_orders" in caplog.text
+
+
+def test_extract_models_uses_alias_for_fqn_and_deduplicates_depends_on() -> None:
+    manifest = {
+        "nodes": {
+            "model.azure_lakehouse.stg_orders": {
+                "resource_type": "model",
+                "name": "stg_orders",
+                "alias": "orders_clean",
+                "schema": "silver_core",
+                "database": "analytics_prod",
+            },
+            "model.azure_lakehouse.fct_orders": {
+                "resource_type": "model",
+                "name": "fct_orders",
+                "schema": "gold_finance",
+                "database": "analytics_prod",
+                "depends_on": {
+                    "nodes": [
+                        "model.azure_lakehouse.stg_orders",
+                        "model.azure_lakehouse.stg_orders",
+                        "source.azure_lakehouse.raw.orders",
+                    ]
+                },
+            },
+        }
+    }
+
+    models = {m.name: m for m in extract_models(manifest)}
+
+    assert models["stg_orders"].fqn == "analytics_prod.silver_core.orders_clean"
+    assert models["fct_orders"].depends_on == ["model.azure_lakehouse.stg_orders"]
+
+
+def test_build_atlas_entities_resolves_multi_hop_and_aliased_upstream_fqns() -> None:
+    manifest = {
+        "nodes": {
+            "model.pkg.stg_orders": {
+                "resource_type": "model",
+                "name": "stg_orders",
+                "alias": "orders_clean",
+                "schema": "silver",
+                "database": "prod_catalog",
+            },
+            "model.pkg.dim_customers": {
+                "resource_type": "model",
+                "name": "dim_customers",
+                "schema": "gold",
+                "database": "prod_catalog",
+            },
+            "model.pkg.mart_customer_lifetime": {
+                "resource_type": "model",
+                "name": "mart_customer_lifetime",
+                "schema": "gold",
+                "database": "prod_catalog",
+                "depends_on": {
+                    "nodes": [
+                        "model.pkg.stg_orders",
+                        "model.pkg.dim_customers",
+                    ]
+                },
+            },
+        }
+    }
+
+    models = extract_models(manifest)
+    entities = build_atlas_entities(models, databricks_workspace="")
+    processes = [e for e in entities if e["typeName"] == "Process"]
+
+    assert len(processes) == 1
+    assert processes[0]["attributes"]["inputs"] == [
+        {
+            "typeName": "databricks_table",
+            "uniqueAttributes": {"qualifiedName": "prod_catalog.silver.orders_clean"},
+        },
+        {
+            "typeName": "databricks_table",
+            "uniqueAttributes": {"qualifiedName": "prod_catalog.gold.dim_customers"},
+        },
+    ]
+
+
+def test_build_atlas_entities_uses_upstream_fqns_override_and_skips_unresolved_process() -> None:
+    fct_orders = DbtModel(
+        unique_id="model.lakehouse.fct_orders",
+        name="fct_orders",
+        schema="gold",
+        database="lakehouse_dev",
+        fqn="lakehouse_dev.gold.fct_orders",
+        depends_on=["model.lakehouse.stg_orders", "model.lakehouse.missing_model"],
+    )
+    orphan_model = DbtModel(
+        unique_id="model.lakehouse.orphan_mart",
+        name="orphan_mart",
+        schema="gold",
+        database="lakehouse_dev",
+        fqn="lakehouse_dev.gold.orphan_mart",
+        depends_on=["model.lakehouse.missing_model"],
+    )
+
+    entities = build_atlas_entities(
+        [fct_orders, orphan_model],
+        databricks_workspace="",
+        upstream_fqns={"model.lakehouse.stg_orders": "lakehouse_dev.silver.stg_orders"},
+    )
+    processes = {e["attributes"]["qualifiedName"]: e for e in entities if e["typeName"] == "Process"}
+
+    assert list(processes.keys()) == ["dbt://model.lakehouse.fct_orders"]
+    assert processes["dbt://model.lakehouse.fct_orders"]["attributes"]["inputs"] == [
+        {
+            "typeName": "databricks_table",
+            "uniqueAttributes": {"qualifiedName": "lakehouse_dev.silver.stg_orders"},
+        }
+    ]
 
 
 def test_main_dry_run_skips_purview_push_and_prints_sample(
