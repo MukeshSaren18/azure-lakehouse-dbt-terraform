@@ -27,7 +27,7 @@ import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import requests
 from azure.identity import DefaultAzureCredential
@@ -80,33 +80,70 @@ def extract_models(manifest: dict) -> list[DbtModel]:
     for node_id, node in manifest.get("nodes", {}).items():
         if node.get("resource_type") != "model":
             continue
-        
+
+        database = node.get("database") or "main"
+        schema = node.get("schema") or ""
+        table_name = node.get("alias") or node["name"]
+        depends_on = list(dict.fromkeys(
+            dep for dep in node.get("depends_on", {}).get("nodes", [])
+            if dep.startswith("model.")
+        ))
+
         models.append(DbtModel(
             unique_id=node_id,
             name=node["name"],
-            schema=node.get("schema", ""),
-            database=node.get("database", "main"),
-            fqn=f"{node.get('database', 'main')}.{node.get('schema', '')}.{node['name']}",
-            depends_on=[
-                dep for dep in node.get("depends_on", {}).get("nodes", [])
-                if dep.startswith("model.")
-            ],
+            schema=schema,
+            database=database,
+            fqn=f"{database}.{schema}.{table_name}",
+            depends_on=depends_on,
             columns=node.get("columns", {}),
             tags=node.get("tags", []),
             description=node.get("description", ""),
         ))
-    
+
     log.info(f"Extracted {len(models)} dbt models from manifest.")
     return models
 
 
-def build_atlas_entities(models: list[DbtModel], databricks_workspace: str) -> list[dict]:
+def build_model_fqn_map(models: list[DbtModel]) -> dict[str, str]:
+    """Map each dbt model's unique_id to its resolved table FQN."""
+    return {model.unique_id: model.fqn for model in models}
+
+
+def resolve_upstream_fqns(
+    depends_on: list[str],
+    model_fqns: dict[str, str],
+    model_id: str = "",
+) -> list[str]:
+    """Resolve upstream dbt model IDs to table FQNs, skipping unresolved IDs."""
+    resolved: list[str] = []
+    seen: set[str] = set()
+    for dep_id in depends_on:
+        fqn = model_fqns.get(dep_id)
+        if fqn is None:
+            target = f" for model '{model_id}'" if model_id else ""
+            log.warning("Unresolved upstream dependency '%s'%s; skipping from lineage inputs.", dep_id, target)
+            continue
+        if fqn not in seen:
+            seen.add(fqn)
+            resolved.append(fqn)
+    return resolved
+
+
+def build_atlas_entities(
+    models: list[DbtModel],
+    databricks_workspace: str,
+    upstream_fqns: Optional[dict[str, str]] = None,
+) -> list[dict]:
     """
     Build Apache Atlas entity payloads for each dbt model.
     Uses the 'databricks_table' Atlas type to represent Delta tables.
     Column-level lineage is encoded via 'columnLineages' relationships.
     """
     entities = []
+    model_fqns = build_model_fqn_map(models)
+    if upstream_fqns:
+        model_fqns = {**upstream_fqns, **model_fqns}
 
     for model in models:
         # Build column attributes
@@ -156,31 +193,31 @@ def build_atlas_entities(models: list[DbtModel], databricks_workspace: str) -> l
 
         # Build lineage process entity (dbt model = transformation process)
         if model.depends_on:
-            process_entity = {
-                "typeName": "Process",
-                "guid": f"-{abs(hash(model.unique_id + '_process'))}",
-                "attributes": {
-                    "qualifiedName": f"dbt://{model.unique_id}",
-                    "name": f"dbt model: {model.name}",
-                    "description": f"dbt transformation: {model.fqn}",
-                    "inputs": [
-                        {
-                            "typeName": "databricks_table",
-                            "uniqueAttributes": {
-                                "qualifiedName": dep.replace("model.", "").replace(".", "_")
-                            },
-                        }
-                        for dep in model.depends_on
-                    ],
-                    "outputs": [
-                        {
-                            "typeName": "databricks_table",
-                            "uniqueAttributes": {"qualifiedName": model.fqn},
-                        }
-                    ],
-                },
-            }
-            entities.append(process_entity)
+            input_fqns = resolve_upstream_fqns(model.depends_on, model_fqns, model_id=model.unique_id)
+            if input_fqns:
+                process_entity = {
+                    "typeName": "Process",
+                    "guid": f"-{abs(hash(model.unique_id + '_process'))}",
+                    "attributes": {
+                        "qualifiedName": f"dbt://{model.unique_id}",
+                        "name": f"dbt model: {model.name}",
+                        "description": f"dbt transformation: {model.fqn}",
+                        "inputs": [
+                            {
+                                "typeName": "databricks_table",
+                                "uniqueAttributes": {"qualifiedName": fqn},
+                            }
+                            for fqn in input_fqns
+                        ],
+                        "outputs": [
+                            {
+                                "typeName": "databricks_table",
+                                "uniqueAttributes": {"qualifiedName": model.fqn},
+                            }
+                        ],
+                    },
+                }
+                entities.append(process_entity)
 
     log.info(f"Built {len(entities)} Atlas entity payloads.")
     return entities
