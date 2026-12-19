@@ -17,19 +17,14 @@ from dagster import (
     Definitions,
     FreshnessPolicy,
 )
-from dagster_dbt import DbtCliResource, dbt_assets, DbtProject
-from pathlib import Path
+from dagster_dbt import DbtCliResource, dbt_assets
 import subprocess
 import os
 
-# ── dbt Project Reference ─────────────────────────────────────────────────────
-DBT_PROJECT_DIR = Path(__file__).parent.parent.parent / "dbt_project"
-DBT_PROFILES_DIR = Path.home() / ".dbt"
-
-dbt_project = DbtProject(
-    project_dir=DBT_PROJECT_DIR,
-    packaged_project_dir=DBT_PROJECT_DIR,
-)
+try:
+    from .resources import DBT_PROJECT_DIR, RESOURCES, dbt_project
+except ImportError:
+    from resources import DBT_PROJECT_DIR, RESOURCES, dbt_project
 
 # ── dbt Assets (auto-generated from dbt manifest) ────────────────────────────
 @dbt_assets(manifest=dbt_project.manifest_path)
@@ -233,12 +228,7 @@ defs = Definitions(
         feature_store_customer_features,
         purview_lineage_sync,
     ],
-    resources={
-        "dbt": DbtCliResource(
-            project_dir=str(DBT_PROJECT_DIR),
-            profiles_dir=str(DBT_PROFILES_DIR),
-        ),
-    },
+    resources=RESOURCES,
     jobs=[daily_lakehouse_job],
     schedules=[daily_schedule],
 )
