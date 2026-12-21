@@ -7,23 +7,23 @@ Run: dagster dev   (opens http://localhost:3000)
 """
 
 from dagster import (
-    asset,
-    AssetIn,
     AssetExecutionContext,
-    MetadataValue,
-    Output,
-    define_asset_job,
-    ScheduleDefinition,
+    AssetIn,
     Definitions,
     FreshnessPolicy,
+    MetadataValue,
+    Output,
+    asset,
 )
 from dagster_dbt import DbtCliResource, dbt_assets
 import subprocess
 import os
 
 try:
+    from .jobs import JOBS, SCHEDULES, daily_lakehouse_job, daily_schedule
     from .resources import DBT_PROJECT_DIR, RESOURCES, dbt_project
 except ImportError:
+    from jobs import JOBS, SCHEDULES, daily_lakehouse_job, daily_schedule
     from resources import DBT_PROJECT_DIR, RESOURCES, dbt_project
 
 # ── dbt Assets (auto-generated from dbt manifest) ────────────────────────────
@@ -197,38 +197,32 @@ def _trigger_feature_store_publish(source_table: str, kafka_topic: str) -> int:
     return -1  # Placeholder
 
 
-# ── Job Definitions ───────────────────────────────────────────────────────────
-daily_lakehouse_job = define_asset_job(
-    name="daily_lakehouse_pipeline",
-    selection=[
-        "bronze_raw_orders",
-        "bronze_raw_customers",
-        "bronze_raw_transactions",
-        "lakehouse_dbt_assets",
-        "feature_store_customer_features",
-        "purview_lineage_sync",
-    ],
-    description="Full daily run: Bronze freshness checks → dbt Silver/Gold → Feature Store → Purview sync.",
-)
-
-# ── Schedule ─────────────────────────────────────────────────────────────────
-daily_schedule = ScheduleDefinition(
-    job=daily_lakehouse_job,
-    cron_schedule="0 3 * * *",   # 03:00 UTC daily
-    execution_timezone="UTC",
-)
-
 # ── Dagster Definitions ───────────────────────────────────────────────────────
+ASSETS = [
+    bronze_raw_orders,
+    bronze_raw_customers,
+    bronze_raw_transactions,
+    lakehouse_dbt_assets,
+    feature_store_customer_features,
+    purview_lineage_sync,
+]
+
 defs = Definitions(
-    assets=[
-        bronze_raw_orders,
-        bronze_raw_customers,
-        bronze_raw_transactions,
-        lakehouse_dbt_assets,
-        feature_store_customer_features,
-        purview_lineage_sync,
-    ],
+    assets=ASSETS,
     resources=RESOURCES,
-    jobs=[daily_lakehouse_job],
-    schedules=[daily_schedule],
+    jobs=JOBS,
+    schedules=SCHEDULES,
 )
+
+__all__ = [
+    "ASSETS",
+    "bronze_raw_customers",
+    "bronze_raw_orders",
+    "bronze_raw_transactions",
+    "daily_lakehouse_job",
+    "daily_schedule",
+    "defs",
+    "feature_store_customer_features",
+    "lakehouse_dbt_assets",
+    "purview_lineage_sync",
+]

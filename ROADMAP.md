@@ -19,7 +19,7 @@ A structured, 2-month engineering backlog to complete every component documented
 - [x] **W3-2:** Fix and enhance `purview/lineage_bridge.py` upstream dependency FQN resolution (map `depends_on` model IDs to actual table FQNs rather than naive string replacement) and add unit tests.
 - [x] **W3-3:** Add retry/backoff handling and `--run-results` status enrichment in `purview/lineage_bridge.py` with tests.
 - [x] **W4-1:** Extract Dagster resource configs into `orchestration/dagster_jobs/resources.py` (as documented in `README.md`).
-- [ ] **W4-2:** Extract Dagster job & schedule definitions into `orchestration/dagster_jobs/jobs.py` and wire `assets.py` cleanly.
+- [x] **W4-2:** Extract Dagster job & schedule definitions into `orchestration/dagster_jobs/jobs.py` and wire `assets.py` cleanly.
 - [ ] **W4-3:** Add `tests/test_dagster_assets.py` verifying asset definitions, metadata, and helper behavior with mocks.
 
 ## Weeks 5–6: Airflow Compatibility & Terraform Hardening
