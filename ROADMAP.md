@@ -20,7 +20,7 @@ A structured, 2-month engineering backlog to complete every component documented
 - [x] **W3-3:** Add retry/backoff handling and `--run-results` status enrichment in `purview/lineage_bridge.py` with tests.
 - [x] **W4-1:** Extract Dagster resource configs into `orchestration/dagster_jobs/resources.py` (as documented in `README.md`).
 - [x] **W4-2:** Extract Dagster job & schedule definitions into `orchestration/dagster_jobs/jobs.py` and wire `assets.py` cleanly.
-- [ ] **W4-3:** Add `tests/test_dagster_assets.py` verifying asset definitions, metadata, and helper behavior with mocks.
+- [x] **W4-3:** Add `tests/test_dagster_assets.py` verifying asset definitions, metadata, and helper behavior with mocks.
 
 ## Weeks 5–6: Airflow Compatibility & Terraform Hardening
 - [ ] **W5-1:** Implement backward-compatible `orchestration/airflow_dags/lakehouse_pipeline.py` (documented in `README.md`) with Bronze → dbt → Purview task graph.
