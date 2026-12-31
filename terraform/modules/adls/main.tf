@@ -1,27 +1,3 @@
-variable "resource_group_name" {
-  type = string
-}
-
-variable "location" {
-  type = string
-}
-
-variable "name_prefix" {
-  type = string
-}
-
-variable "containers" {
-  type = list(string)
-}
-
-variable "replication_type" {
-  type = string
-}
-
-variable "tags" {
-  type = map(string)
-}
-
 # ── Storage Account (ADLS Gen2) ───────────────────────────────────────────────
 resource "random_string" "suffix" {
   length  = 6
@@ -82,19 +58,3 @@ resource "azurerm_storage_container" "layers" {
 #     is_manual_connection           = false
 #   }
 # }
-
-# ── Outputs ───────────────────────────────────────────────────────────────────
-output "storage_account_id" {
-  value = azurerm_storage_account.adls.id
-}
-
-output "storage_account_name" {
-  value = azurerm_storage_account.adls.name
-}
-output "primary_access_key" {
-  value     = azurerm_storage_account.adls.primary_access_key
-  sensitive = true
-}
-output "dfs_endpoint" {
-  value = azurerm_storage_account.adls.primary_dfs_endpoint
-}
