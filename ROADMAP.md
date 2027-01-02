@@ -26,7 +26,7 @@ A structured, 2-month engineering backlog to complete every component documented
 - [x] **W5-1:** Implement backward-compatible `orchestration/airflow_dags/lakehouse_pipeline.py` (documented in `README.md`) with Bronze → dbt → Purview task graph.
 - [x] **W5-2:** Add unit test `tests/test_airflow_dag.py` validating DAG structure, task dependencies, and schedule without requiring an Airflow DB.
 - [x] **W5-3:** Add `variables.tf` and `outputs.tf` (with descriptions and validation rules) to `terraform/modules/adls/`.
-- [ ] **W6-1:** Add `variables.tf` and `outputs.tf` (with descriptions and validation rules) to `terraform/modules/databricks/`.
+- [x] **W6-1:** Add `variables.tf` and `outputs.tf` (with descriptions and validation rules) to `terraform/modules/databricks/`.
 - [ ] **W6-2:** Add `variables.tf` and `outputs.tf` (with descriptions and validation rules) to `terraform/modules/purview/`.
 - [ ] **W6-3:** Add `terraform/backend.tf.example` (Azure Storage remote state) and `tflint` / security check step in Terraform CI.
 

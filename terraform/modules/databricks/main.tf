@@ -6,51 +6,6 @@ terraform {
   }
 }
 
-variable "resource_group_name" {
-  type = string
-}
-
-variable "location" {
-  type = string
-}
-
-variable "name_prefix" {
-  type = string
-}
-
-variable "sku" {
-  type = string
-}
-
-variable "adls_account_id" {
-  type = string
-}
-
-variable "adls_primary_access_key" {
-  type      = string
-  sensitive = true
-}
-
-variable "node_type" {
-  type = string
-}
-
-variable "min_workers" {
-  type = number
-}
-
-variable "max_workers" {
-  type = number
-}
-
-variable "runtime_version" {
-  type = string
-}
-
-variable "tags" {
-  type = map(string)
-}
-
 # ── Databricks Workspace ──────────────────────────────────────────────────────
 resource "azurerm_databricks_workspace" "main" {
   name                = "dbw-${var.name_prefix}"
@@ -167,21 +122,4 @@ resource "databricks_cluster" "job_cluster" {
   }
 
   custom_tags = var.tags
-}
-
-# ── Outputs ───────────────────────────────────────────────────────────────────
-output "workspace_id" {
-  value = azurerm_databricks_workspace.main.workspace_id
-}
-
-output "workspace_url" {
-  value = azurerm_databricks_workspace.main.workspace_url
-}
-
-output "cluster_id" {
-  value = databricks_cluster.job_cluster.cluster_id
-}
-
-output "metastore_id" {
-  value = databricks_metastore.main.id
 }
